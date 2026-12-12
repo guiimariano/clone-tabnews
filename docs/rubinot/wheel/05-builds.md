@@ -1,9 +1,8 @@
 # Builds de Druid: como montar a melhor roda
 
 Tudo aqui usa o mapa de [02-mapa-druid.md](02-mapa-druid.md) e os valores de
-[03-valor-relativo.md](03-valor-relativo.md). As fatias marcadas ⚠️ no mapa (posição de
-alguns augments) não mudam o **esqueleto** das builds. Os pontos-chave (vessels, Masteries,
-ML, Forked I) estão confirmados por mais de uma fonte.
+[03-valor-relativo.md](03-valor-relativo.md). O mapa foi conferido com a roda do jogo.
+Monte e compare builds no [simulador](/rubinot/simulador).
 
 `pts = (level − 50) + extras (até 160) + mods em grade IV`
 
@@ -13,6 +12,7 @@ ML, Forked I) estão confirmados por mais de uma fonte.
 | ------------------------------------------------------- | ------ | ------------------------------------------------------------ | ----------------- |
 | Vessel que vai receber uma **Greater** (3º, 5º, 7º, 8º) | 75–150 | 2 basic + supreme (~10–30 D&H eq. ou +150–225 de revelation) | **0,10–0,40**     |
 | SW 50 (Forked I: −2s CD nas Forked)                     | 50     | +33% de casts de Forked                                      | altíssimo         |
+| NE 50 (SIW I: +6% dano base na Strong Ice Wave)         | 50     | ~10–15 D&H eq.                                               | 0,2–0,3           |
 | Fatia de 75 de **ML +1** (NW 75 base, SE 75 topo)       | 75     | ~5–8 D&H eq.                                                 | 0,07–0,10         |
 | **Mastery** de 75 num domínio com o centro já pago      | 75     | Stage 1 = +4 D&H + perk                                      | 0,05 + perk       |
 | Vessel Lesser/Regular barato (50/75)                    | 50–75  | 1 basic (+100 HP, +2–3% resist) + 1 D&H                      | defensivo         |
@@ -39,14 +39,18 @@ no domínio cujo perk importa pra você (Twin Bursts no solo, BotG na party).
 | 600            | NW 75 topo (Mastery)                                | **Gift of Life Stage 1** (+4 D&H)                                                                                            |
 | 700            | SW 100 base                                         | **ML +1**                                                                                                                    |
 | 775            | NE 75 topo (vizinho do NW 75 topo)                  | Vessel #4 (Lesser)                                                                                                           |
-| 875            | SW 100 meio                                         | augment ⚠️ (abre o SW 150 base)                                                                                              |
+| 875            | SW 100 meio                                         | Aug. Heal Friend I (abre o SW 150 base)                                                                                      |
 | 1025           | SW 150 base                                         | Vessel #5 = **2ª Greater** → SIW base damage ou Forked base                                                                  |
 | depois         | SW 100 topo (Mana Leech) → SW 150 topo (Life Leech) | Completa **650 gastos no SW → TB Stage 3** (650 + 125 + 225)                                                                 |
 
 Pontos de referência:
 
-- **TB Stage 3** = SW inteiro **menos** a 200 (Heal Friend ⚠️) e a 150 topo, mais gema
-  RM TB grade IV. São 650 pontos gastos no SW.
+- **TB Stage 3** = SW inteiro **menos** a 200 (Aug. Strong Ice Wave) e a 150 topo, mais
+  gema RM TB grade IV. São 650 pontos gastos no SW.
+- **NE 50 (SIW I)** custa só 50 pontos e rende ~10–15 D&H eq. em hunt de Strong Ice Wave.
+  Encaixe cedo, logo depois do núcleo.
+- **Forked II** (+1 alvo) e **SIW II** (área maior) ficam nas bordas de 200 (NE 200 e
+  SW 200). São caros: só valem quando o caminho até lá já foi pago por outros motivos.
 - Por volta de 1100+ pts: as Greaters #7 e #8 (NE 150 topo / SE 150 topo / NW 150 base).
 
 ## 3. Build B — Party / Healer (Blessing of the Grove)
@@ -55,7 +59,7 @@ Foco: curas críticas, +10–20% de cura em quem está baixo e Healing Link.
 
 | Pts | Adiciona                                  | Resultado                                                                                   |
 | --- | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 50  | NE 50                                     | augment ⚠️ (Heal Friend no layout antigo)                                                   |
+| 50  | NE 50                                     | Aug. Strong Ice Wave I                                                                      |
 | 125 | NE 75 base (Mastery)                      | **BotG Stage 1**                                                                            |
 | 175 | NW 50                                     | Vessel #1                                                                                   |
 | 250 | NE 75 topo                                | Vessel #2                                                                                   |
@@ -109,4 +113,29 @@ dano, porque cada stage de TB vale ~15–25 D&H contra +5 do BotG.
    [03-valor-relativo.md](03-valor-relativo.md).
 5. Pegue os ML +1 baratos (fatias de 75).
 6. Só depois afunde no domínio principal para Stage 2/3.
-7. Confira no planner oficial se os augments ⚠️ estão onde o mapa diz.
+7. Teste no [simulador](/rubinot/simulador) antes de mexer no jogo.
+
+## 7. Caso real: a roda do Guiizao (lvl 1272, 12/12/2026)
+
+Reconstruída a partir da print; bate com o jogo em pontos, HP, cap, mitigation, vessels,
+convictions e stages.
+
+| Domínio | Fatias cheias                                                                           | Stage                         |
+| ------- | --------------------------------------------------------------------------------------- | ----------------------------- |
+| NW      | centro (vessel), 75 topo (RM), 100 meio (Mass Healing), 150 base (vessel)               | **2**                         |
+| NE      | 75 topo (vessel), 100 topo (ML), 150 topo (vessel) + parciais (25 no RM, 7 no 150 base) | **2** (com gema RM BotG +150) |
+| SE      | centro (vessel), 75 base (RM), 100 meio (Mass Healing), 150 topo (vessel)               | **2**                         |
+| SW      | centro (Forked I), 75 base (vessel)                                                     | travado                       |
+
+Leitura:
+
+- **+34 D&H**, mas **Twin Bursts travado**: o SW tem 125 gastos, só que nenhum é a
+  Mastery (SW 75 topo). **75 pontos na SW 75 topo** já dariam TB Stage 1 (+4 D&H e os bursts).
+- **Mass Healing II** ocupa 200 pontos. Ótimo pra party, mas não rende nada em solo.
+- **NE 75 base (RM BotG) com só 25/75**: completar custa mais 50 pontos. Com ela cheia, o
+  NE fica com 407 gastos + 125 = **532 → Stage 2 sem precisar da gema RM BotG**. Isso libera
+  uma Greater para uma supreme de dano.
+- Faltam **~148 pontos extras** (scrolls, task board, monk quest): é a maior melhoria
+  disponível.
+- Supremes **Dodge** e **Ultimate Healing** valem pouco. Prefira SIW ou Forked base
+  damage, ou RM Twin Bursts num preset de solo.

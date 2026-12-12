@@ -141,7 +141,10 @@ export default function SimuladorRoda() {
   }
 
   const foco = FATIA[hover || sel];
-  const resTotal = Object.values(c.gem.res).reduce((a, v) => a + v, 0);
+  const resTotal = Object.values(c.gem.res).reduce(
+    (a, v) => a + Math.max(0, v),
+    0,
+  );
 
   return (
     <div className="sim">
@@ -275,8 +278,8 @@ export default function SimuladorRoda() {
           </svg>
           <p className="dica">
             Clique: enche a fatia · Botão direito: esvazia · Use o painel ao
-            lado para ajustar ponto a ponto. Fatias com <b>?</b> têm posição
-            ainda não confirmada no jogo.
+            lado para ajustar ponto a ponto. Layout conferido com a roda do
+            jogo.
           </p>
         </div>
 

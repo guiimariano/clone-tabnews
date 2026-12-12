@@ -32,9 +32,9 @@
 | TibiaPal `_data/wheels/druid.json`                                                                                                                                        | Builds publicadas por pontos                                                                                                         |
 | https://tibia.gg/en/wiki/wheel-of-destiny                                                                                                                                 | Catálogo de perks do druid, 0,075% de mitigation/pt                                                                                  |
 
-Pendência da Wheel: confirmar no planner oficial a posição dos augments marcados com ⚠️
-em `wheel/02-mapa-druid.md`. O motor do planner (`skillgrid.js`, WASM) foi baixado, mas
-**não** foi executado.
+Layout da Wheel: **confirmado** com a print da roda do jogo (RubinOT, 12/12/2026). As 36
+fatias foram conferidas por ícone. Pendência: a Dedication de mana do jogo (+3.300) não
+bate com a conta (+2.250); ver `wheel/02-mapa-druid.md`.
 
 Só snippets de busca (página não aberta): rubinot.com.br/changelog, /news,
 /launch/asterian, /serverinfo; ExitLag blog; vídeos do YouTube:
