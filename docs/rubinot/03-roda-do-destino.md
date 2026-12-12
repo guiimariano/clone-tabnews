@@ -1,5 +1,7 @@
 # Roda do Destino (Wheel of Destiny) — Druid
 
+**Para montar a sua roda, use o [Simulador da roda](/rubinot/simulador).**
+
 O estudo completo está na pasta [wheel/](wheel/):
 
 | Doc                                                              | Para quê                                                                                                                            |

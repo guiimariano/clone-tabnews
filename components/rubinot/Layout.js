@@ -43,7 +43,7 @@ export default function Layout({ menu, atual, titulo, children }) {
 
       <header className="rb-topo">
         <Link href="/rubinot" className="rb-marca">
-          <span className="gema" aria-hidden="true" />
+          <span className="rb-gema" aria-hidden="true" />
           RubinOT <span className="sub">· Druid Wiki</span>
         </Link>
       </header>
@@ -120,7 +120,7 @@ export default function Layout({ menu, atual, titulo, children }) {
           font-weight: 400;
           color: var(--rb-suave);
         }
-        .gema {
+        .rb-gema {
           width: 14px;
           height: 14px;
           background: var(--rb-ruby);
