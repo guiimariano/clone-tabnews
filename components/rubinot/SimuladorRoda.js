@@ -20,6 +20,7 @@ import {
   SUPREME,
   fmt,
 } from "../../lib/rubinot/roda.js";
+import { BUILDS } from "../../lib/rubinot/builds.js";
 
 const R = [46, 102, 158, 214, 270, 326];
 const CHAVE_PRESETS = "rubinot-roda-presets";
@@ -130,6 +131,13 @@ export default function SimuladorRoda() {
     delete novo[nome];
     setPresets(novo);
     localStorage.setItem(CHAVE_PRESETS, JSON.stringify(novo));
+  }
+  function carregarBuild(b) {
+    setS(structuredClone(b.s));
+    setSel(null);
+    setNomePreset(b.nome);
+    setAviso(`Build "${b.nome}" carregada.`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function carregarPreset(nome) {
     const d = decodificar(presets[nome]);
@@ -566,6 +574,30 @@ export default function SimuladorRoda() {
       </section>
 
       <section className="presets">
+        <h3>Builds recomendadas (1234 pontos)</h3>
+        <p className="suave pq">
+          Montadas para level 1272 com 11 pontos extras e 1 mod em grade IV.
+          Clique em carregar, ajuste o que quiser e salve como preset.
+        </p>
+        <div className="builds">
+          {BUILDS.map((b) => (
+            <div key={b.id} className="build">
+              <div className="build-cab">
+                <b>{b.nome}</b>
+                <button onClick={() => carregarBuild(b)}>Carregar</button>
+              </div>
+              <div className="pq">{b.pra}</div>
+              <ul className="lista pq">
+                {b.porque.map((t, i) => (
+                  <li key={i}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="presets">
         <h3>Presets salvos neste navegador</h3>
         <div className="linha">
           <input
@@ -877,6 +909,26 @@ export default function SimuladorRoda() {
         }
         .gr {
           width: 62px;
+        }
+        .builds {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+          gap: 10px;
+        }
+        .build {
+          border: 1px solid var(--rb-borda);
+          border-radius: 8px;
+          padding: 10px;
+        }
+        .build-cab {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 4px;
+        }
+        .build .lista {
+          padding-left: 16px;
         }
         .linha {
           display: flex;
