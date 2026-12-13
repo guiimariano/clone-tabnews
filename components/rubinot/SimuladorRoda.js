@@ -46,6 +46,12 @@ function setor(r1, r2, a1, a2) {
   return `M${x1},${y1} A${r2},${r2} 0 ${grande} 1 ${x2},${y2} L${x3},${y3} A${r1},${r1} 0 ${grande} 0 ${x4},${y4} Z`;
 }
 
+// ícones recortados da roda do jogo (public/rubinot/roda)
+function iconeConv(f) {
+  const nome = f.conv === "rm" ? `rm_${f.dom}` : f.conv;
+  return `/rubinot/roda/${nome}.png`;
+}
+
 // ---------- componente ----------
 export default function SimuladorRoda() {
   const [s, setS] = useState(VAZIO);
@@ -240,11 +246,26 @@ export default function SimuladorRoda() {
                     fill="none"
                     className="borda"
                   />
-                  <text x={tx} y={ty - 5} className="rot">
-                    {CONVICTIONS[f.conv].curto}
-                    {f.incerto ? "?" : ""}
-                  </text>
-                  <text x={tx} y={ty + 11} className="num">
+                  <title>
+                    {`${CONVICTIONS[f.conv].nome} · ${DEDICATION[f.ded].nome} · ${n}/${f.max}`}
+                  </title>
+                  <g className={`icone ${n === f.max ? "cheio" : ""}`}>
+                    <image
+                      href={iconeConv(f)}
+                      x={tx - 22}
+                      y={ty - 30}
+                      width="44"
+                      height="44"
+                    />
+                    <image
+                      href={`/rubinot/roda/ded_${f.ded}.png`}
+                      x={tx - 22}
+                      y={ty - 6}
+                      width="20"
+                      height="20"
+                    />
+                  </g>
+                  <text x={tx} y={ty + 26} className="num">
                     {n}/{f.max}
                   </text>
                 </g>
@@ -292,6 +313,7 @@ export default function SimuladorRoda() {
                   className="foco-tit"
                   style={{ color: DOMINIOS[foco.dom].cor }}
                 >
+                  <img src={iconeConv(foco)} alt="" width="36" height="36" />
                   {DOMINIOS[foco.dom].nome} · anel {foco.max}
                 </div>
                 <div>
@@ -431,7 +453,10 @@ export default function SimuladorRoda() {
                 {Object.entries(c.gem.res).map(([e, v]) => (
                   <tr key={e}>
                     <td>Resist {e}</td>
-                    <td>+{fmt(v)}%</td>
+                    <td>
+                      {v >= 0 ? "+" : ""}
+                      {fmt(v)}%
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -668,15 +693,30 @@ export default function SimuladorRoda() {
           stroke: var(--rb-texto);
           stroke-width: 3;
         }
-        .rot {
-          font-size: 13px;
-          font-weight: 700;
-          text-anchor: middle;
-          fill: var(--rb-texto);
+        .icone {
           pointer-events: none;
+          image-rendering: pixelated;
+          opacity: 0.55;
+          filter: saturate(0.6);
+        }
+        .icone.cheio {
+          opacity: 1;
+          filter: none;
+        }
+        .fatia:hover .icone {
+          opacity: 1;
+        }
+        .foco-tit {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .foco-tit img {
+          image-rendering: pixelated;
         }
         .num {
           font-size: 11px;
+          font-weight: 600;
           text-anchor: middle;
           fill: var(--rb-texto);
           opacity: 0.75;
