@@ -181,13 +181,16 @@ async function comando(msg, r, usuario) {
         `${ponto.mes > ponto.mediana ? 'acima' : 'abaixo'} da mediana até o dia ${d.hoje}\n`
       : '';
     const top = d.porCategoria.slice(0, 5).map((c) => `  ${c.nome}: R$ ${brl(c.valor)}`).join('\n');
-    const aberto = d.abertas.reduce((a, x) => a + x.valor, 0);
+    const fat = d.agenda.itens.filter((i) => i.tipo === 'fatura');
+    const fechadas = fat.filter((i) => !i.aberta).reduce((a, i) => a + i.valor, 0);
+    const s = d.agenda.santander;
     return responder(chat,
       `<b>Resumo do mês</b> (dia ${d.hoje} de ${d.diasMes})\n\n` +
-      `Receitas: R$ ${brl(rec)}\nDespesas: R$ ${brl(desp)}\n` +
-      `Resultado: <b>R$ ${brl(rec - desp)}</b>\n${ritmo}\n` +
+      `Entrou: R$ ${brl(rec)} de R$ ${brl(d.plano.renda_prevista ?? 0)} previstos\nGastos: R$ ${brl(desp)}\n` +
+      `Gastos do dia a dia: R$ ${brl(d.ritmo.gasto)} de R$ ${brl(d.ritmo.limite)} planejados\n${ritmo}\n` +
       `<b>Maiores gastos</b>\n${top}\n\n` +
-      `Faturas em aberto: R$ ${brl(aberto)} · /faturas` +
+      `Faturas fechadas a pagar: R$ ${brl(fechadas)} · /faturas` +
+      (s ? `\n${s.negativoEm ? `⚠️ Santander fica negativo em ${s.negativoEm.slice(8, 10)}/${s.negativoEm.slice(5, 7)}` : '✅ Saldo cobre as contas dos próximos dias'} · /agenda` : '') +
       (d.caixa?.etapas?.length ? `\n🏠 Caixa: transfira ` + d.caixa.etapas.map((e) =>
         `R$ ${brl(e.valor)} até ${e.ate.slice(8, 10)}/${e.ate.slice(5, 7)}`).join(' e ') + ' · /caixa' : '') +
       (d.pendentes.n ? `\nSem categoria: ${d.pendentes.n} (R$ ${brl(d.pendentes.valor)}) · /classificar` : '') +
@@ -200,13 +203,24 @@ async function comando(msg, r, usuario) {
 
   if (r.comando === 'faturas') {
     const d = await dashboard();
-    if (!d.abertas.length) return responder(chat, '✨ Nenhuma fatura em aberto.');
+    const fat = d.agenda.itens.filter((i) => i.tipo === 'fatura');
+    if (!fat.length) return responder(chat, `✨ Nenhuma fatura a pagar nos próximos dias.\n\n${RODAPE}`);
     const dt = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
-    const linhas = d.abertas.map((a) =>
-      `💳 <b>${a.nome}</b>\n     R$ ${brl(a.valor)} · vence ${dt(a.vence)}` +
-      (a.previsao ? ' (saldo do cartão)' : ` · ${a.n} compras`));
-    const total = d.abertas.reduce((s, a) => s + a.valor, 0);
-    return responder(chat, `<b>Faturas em aberto</b>\n\n${linhas.join('\n')}\n\nTotal: <b>R$ ${brl(total)}</b>\n\n${RODAPE}`);
+    const de = (i) => (i.conta === 'outra_conta'
+      ? (i.coberto ? 'sai da conta Bradesco, que já tem o dinheiro ✓' : 'sai da conta Bradesco')
+      : 'débito no Santander');
+    const fechadas = fat.filter((i) => !i.aberta);
+    const abertas = fat.filter((i) => i.aberta);
+    const blocos = [];
+    if (fechadas.length) {
+      blocos.push(`<b>A pagar (fatura fechada)</b>\n` + fechadas.map((i) =>
+        `💳 ${i.nome}: <b>R$ ${brl(i.valor)}</b>, vence ${dt(i.data)}\n     ${de(i)}`).join('\n'));
+    }
+    if (abertas.length) {
+      blocos.push(`<b>Faturas abertas (ainda sobem)</b>\n` + abertas.map((i) =>
+        `🛒 ${i.nome}: R$ ${brl(i.valor)} até agora, fecha ${dt(i.fecha)}, vence ${dt(i.data)}`).join('\n'));
+    }
+    return responder(chat, `${blocos.join('\n\n')}\n\n${RODAPE}`);
   }
 
   if (r.comando === 'saldo' && r.args.length) {

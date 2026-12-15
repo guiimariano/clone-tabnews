@@ -68,7 +68,7 @@ export function SeletorMes({ mes, base, extra = '' }) {
 }
 
 const ABAS = [
-  { id: 'dashboard', href: '/financas', rotulo: 'Dashboard' },
+  { id: 'dashboard', href: '/financas', rotulo: 'Início' },
   { id: 'transacoes', href: '/financas/transacoes', rotulo: 'Transações' },
   { id: 'orcamento', href: '/financas/orcamento', rotulo: 'Orçamento' },
   { id: 'relatorios', href: '/financas/relatorios', rotulo: 'Relatórios' },
