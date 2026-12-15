@@ -181,6 +181,12 @@ export function Estilo() {
       .viz-root .abas a:hover { background: var(--surface); color: var(--ink); }
       .viz-root .abas a.ativa { background: var(--surface); color: var(--ink); font-weight: 600;
         box-shadow: inset 0 0 0 1px var(--linha); }
+      @media (max-width: 640px) {
+        .viz-root .topo { gap: 8px 12px; padding: 10px 0; margin-bottom: 16px; }
+        .viz-root .sair-form { margin-left: auto; }
+        .viz-root .abas { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+        .viz-root .abas a { white-space: nowrap; }
+      }
       .viz-root .sair { background: none; border: 1px solid var(--linha); color: var(--ink-2);
         padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; }
 
@@ -191,7 +197,7 @@ export function Estilo() {
       .viz-root .sub, .viz-root .desc { margin: 4px 0 0; color: var(--ink-2); font-size: 0.9rem; }
       .viz-root .desc { margin: 0 0 14px; max-width: 72ch; }
       .viz-root .muted { color: var(--ink-3); }
-      .viz-root .tab { font-family: var(--fd); font-variant-numeric: tabular-nums; }
+      .viz-root .tab, .viz-root .tnum { font-family: var(--f); font-variant-numeric: tabular-nums; }
       .viz-root code { font-family: var(--fd); font-size: 0.86em; }
       .viz-root .nota { margin: 12px 0 0; font-size: 0.8rem; color: var(--ink-3); max-width: 76ch; }
       .viz-root .vazio { color: var(--ink-3); font-size: 0.9rem; margin: 0; }
@@ -200,6 +206,25 @@ export function Estilo() {
       .viz-root .cartao-topo { display: flex; justify-content: space-between; align-items: baseline;
         gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
       .viz-root .cartao-topo a { font-size: 0.82rem; color: var(--ink-2); }
+      /* blocos no estilo da tela Início: um assunto por bloco, frase antes de número */
+      .viz-root .bloco { background: var(--surface); border: 1px solid var(--linha); border-radius: 12px;
+        padding: 20px 22px; margin-bottom: 16px; min-width: 0; }
+      .viz-root .bloco > h2, .viz-root .bloco-topo h2 { font-size: 1.05rem; margin: 0; }
+      .viz-root .bloco-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        flex-wrap: wrap; margin-bottom: 10px; }
+      .viz-root .bloco-topo a { font-size: 0.85rem; color: var(--ink-2); }
+      .viz-root .bloco h3 { font-size: 0.92rem; margin: 0 0 4px; font-weight: 600; }
+      .viz-root .papel { margin: 3px 0 0; font-size: 0.83rem; color: var(--ink-2); line-height: 1.45; }
+      .viz-root .detalhe { font-size: 0.76rem; color: var(--ink-3); margin-top: 1px; }
+      .viz-root .manchete { margin: 4px 0 4px; font-size: 1.02rem; font-weight: 600; }
+      .viz-root .manchete.m-ok { color: var(--entrada); }
+      .viz-root .manchete.m-atencao { color: var(--atencao-texto); }
+      .viz-root .manchete.m-critico { color: var(--critico); }
+      .viz-root .grande { font-size: 1.35rem; font-weight: 600; margin: 2px 0 8px; }
+      .viz-root .grande .muted { font-size: 0.85rem; font-weight: 400; }
+      .viz-root .forte { font-weight: 700; }
+      @media (max-width: 560px) { .viz-root .bloco { padding: 16px 14px; } }
+
       .viz-root .grade { display: grid; gap: 16px; margin-bottom: 16px; }
       .viz-root .g2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
       .viz-root .g3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
@@ -216,7 +241,7 @@ export function Estilo() {
       .viz-root .tile { background: var(--surface); border: 1px solid var(--linha); border-radius: 10px;
         padding: 14px 16px; display: block; text-decoration: none; }
       .viz-root .tile-link:hover { border-color: var(--ink-3); }
-      .viz-root .tile-rotulo { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+      .viz-root .tile-rotulo { font-size: 0.82rem; color: var(--ink-2); }
       .viz-root .tile-valor { font-size: 1.35rem; font-weight: 600; margin: 6px 0 2px; }
       .viz-root .tile-nota { font-size: 0.78rem; color: var(--ink-3); }
       .viz-root .tom-critico { box-shadow: inset 4px 0 0 var(--critico); }
@@ -240,14 +265,14 @@ export function Estilo() {
 
       .viz-root .rolagem { overflow-x: auto; }
       .viz-root table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-      .viz-root th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em;
+      .viz-root th { text-align: left; font-size: 0.78rem;
         color: var(--ink-3); font-weight: 500; padding: 7px 8px; border-bottom: 1px solid var(--linha);
         white-space: nowrap; background: var(--surface); }
       .viz-root td { padding: 6px 8px; border-bottom: 1px solid var(--linha); vertical-align: middle; }
       .viz-root .num { text-align: right; }
       .viz-root tr.clicavel:hover td { background: var(--realce); }
 
-      .viz-root .est { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+      .viz-root .est { font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
       .viz-root .est-ok { color: var(--ok); }
       .viz-root .est-atencao { color: var(--atencao-texto); }
       .viz-root .est-critico { color: var(--critico); }

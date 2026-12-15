@@ -358,16 +358,10 @@ export default function Inicio({ ok, erro, d }) {
       </div>
 
       <style jsx global>{`
-        .viz-root .inicio { --f-num: "Segoe UI", -apple-system, Roboto, sans-serif; }
-        .viz-root .inicio .tnum { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
         .viz-root .inicio h1 { font-size: 1.6rem; }
         .viz-root .inicio h2 { font-size: 1.05rem; margin: 0; }
         .viz-root .inicio h3 { font-size: 0.92rem; margin: 0 0 4px; font-weight: 600; }
         .viz-root .saudacao { margin-bottom: 18px; }
-        .viz-root .bloco { background: var(--surface); border: 1px solid var(--linha); border-radius: 12px;
-          padding: 20px 22px; margin-bottom: 16px; min-width: 0; }
-        .viz-root .bloco-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px;
-          flex-wrap: wrap; margin-bottom: 10px; }
         .viz-root .topo-grade { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
         @media (max-width: 860px) { .viz-root .topo-grade { grid-template-columns: 1fr; } }
         .viz-root .topo-grade .bloco { margin-bottom: 16px; }
@@ -378,7 +372,6 @@ export default function Inicio({ ok, erro, d }) {
         .viz-root .linha-conta { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
         .viz-root .contas .linha-conta strong { font-size: 1rem; }
         .viz-root .contas .linha-conta span { font-size: 1.05rem; font-weight: 600; }
-        .viz-root .papel { margin: 3px 0 0; font-size: 0.83rem; color: var(--ink-2); line-height: 1.45; }
         .viz-root .cobre { margin: 4px 0 0; font-size: 0.83rem; font-weight: 500; }
         .viz-root .cobre.sim { color: var(--entrada); }
         .viz-root .cobre.nao { color: var(--critico); }
@@ -389,9 +382,6 @@ export default function Inicio({ ok, erro, d }) {
         .viz-root .fatura strong { font-size: 1.05rem; }
         .viz-root .limite { margin: 8px 0 4px; font-size: 0.78rem; color: var(--ink-3); line-height: 1.45; }
 
-        .viz-root .manchete { margin: 4px 0 4px; font-size: 1.02rem; font-weight: 600; }
-        .viz-root .manchete.m-ok { color: var(--entrada); }
-        .viz-root .manchete.m-critico { color: var(--critico); }
         .viz-root .nota-manchete { margin: 0 0 14px; font-size: 0.86rem; color: var(--ink-2); max-width: 75ch; }
         .viz-root .extrato { margin-top: 8px; }
         .viz-root .extrato thead th { font-size: 0.78rem; text-transform: none; letter-spacing: 0; }
@@ -400,19 +390,14 @@ export default function Inicio({ ok, erro, d }) {
         .viz-root .extrato td { padding: 8px; }
         .viz-root .extrato td.num { white-space: nowrap; width: 1%; padding-left: 18px; }
         @media (max-width: 560px) {
-          .viz-root .bloco { padding: 16px 14px; }
           .viz-root .extrato td { padding: 7px 4px; font-size: 0.84rem; }
           .viz-root .extrato td.num { padding-left: 8px; }
           .viz-root .saldo-total { font-size: 2.2rem; }
         }
         .viz-root .extrato tr.reserva td:first-child { color: var(--ink-2); }
-        .viz-root .detalhe { font-size: 0.76rem; color: var(--ink-3); margin-top: 1px; }
-        .viz-root .forte { font-weight: 700; }
 
         .viz-root .mes-grade { display: grid; gap: 20px 28px; grid-template-columns: 1.4fr 1fr 1fr; margin-top: 6px; }
         @media (max-width: 860px) { .viz-root .mes-grade { grid-template-columns: 1fr; } }
-        .viz-root .grande { font-size: 1.35rem; font-weight: 600; margin: 2px 0 8px; }
-        .viz-root .grande .muted { font-size: 0.85rem; font-weight: 400; }
         .viz-root .mes .trilha { margin: 10px 0 8px; }
         .viz-root .pendencia { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--linha); font-size: 0.9rem; }
         .viz-root .pendencia a { font-weight: 600; color: var(--atencao-texto); }

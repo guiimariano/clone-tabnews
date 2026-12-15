@@ -1,7 +1,8 @@
 // GERADO por financas-casal/scripts/sync-webhook.mjs — não edite aqui.
 // A fonte e os testes ficam no projeto privado financas-casal.
-// /financas/relatorios — receita x despesa, composição por grupo, fluxo do
-// dinheiro no mês e a planilha categoria x mês.
+// /financas/relatorios — o histórico. Primeiro a resposta (em média sobra ou
+// falta?), depois entrou x saiu mês a mês, por grupo, o caminho do dinheiro
+// de um mês e a planilha categoria x mês.
 import { useRouter } from 'next/router';
 import { autenticado } from '../../lib/financas/auth.js';
 import { relatorios, mesValido } from '../../lib/financas/dados.js';
@@ -42,52 +43,94 @@ export default function Relatorios({ ok, erro, d }) {
 
   const catsMes = linhasCat.filter((c) => c.por[mes] > 0).map((c) => ({ slug: c.slug, nome: c.nome, grupo: c.grupo, valor: c.por[mes] }));
 
-  return (
-    <Layout ativo="relatorios" titulo="Relatórios" largo sub={`${meses.length} meses de histórico · médias só sobre ${completos.length} meses completos`}>
+  const sobraMedia = mediaRec - mediaDesp;
+  const vermelhos = completos.filter((x) => x.despesa > x.receita);
+  const nomeMes = (m) => rotuloMes(m);
+  const ultimoCompleto = completos.at(-1)?.mes;
 
-      <section className="tiles">
-        <div className="tile"><div className="tile-rotulo">Receita média</div><div className="tile-valor tab pos">R$ {brl0(mediaRec)}</div></div>
-        <div className="tile"><div className="tile-rotulo">Despesa média</div><div className="tile-valor tab neg">R$ {brl0(mediaDesp)}</div></div>
-        <div className="tile"><div className="tile-rotulo">Resultado médio</div>
-          <div className={`tile-valor tab ${mediaRec - mediaDesp < 0 ? 'neg' : 'pos'}`}>R$ {brl0(mediaRec - mediaDesp)}</div>
-          <div className="tile-nota">{mediaRec ? `poupança de ${pct(((mediaRec - mediaDesp) / mediaRec) * 100)}` : ''}</div></div>
-        <div className="tile"><div className="tile-rotulo">Meses no vermelho</div>
-          <div className="tile-valor tab">{completos.filter((s) => s.despesa > s.receita).length} de {completos.length}</div></div>
+  return (
+    <Layout ativo="relatorios" titulo="Relatórios" largo
+            sub={completos.length ? `Histórico de ${rotuloMes(completos[0].mes)} a ${rotuloMes(ultimoCompleto)}, só meses completos.` : 'Ainda não há um mês completo.'}>
+
+      {/* 1. a resposta: está sobrando ou faltando? */}
+      <section className="bloco" aria-labelledby="t-media">
+        <h2 id="t-media">Em média, por mês</h2>
+        <div className="medias">
+          <div><span className="papel">Entrou</span><p className="grande tnum">R$ {brl0(mediaRec)}</p></div>
+          <div><span className="papel">Saiu</span><p className="grande tnum">R$ {brl0(mediaDesp)}</p></div>
+          <div><span className="papel">{sobraMedia >= 0 ? 'Sobrou' : 'Faltou'}</span>
+            <p className={`grande tnum ${sobraMedia < 0 ? 'neg' : 'pos'}`}>R$ {brl0(Math.abs(sobraMedia))}</p></div>
+        </div>
+        <p className={`manchete m-${vermelhos.length === 0 ? 'ok' : vermelhos.length > completos.length / 3 ? 'critico' : 'atencao'}`}>
+          {vermelhos.length === 0
+            ? `✓ Em nenhum dos ${completos.length} meses saiu mais do que entrou.`
+            : `⚠ Em ${vermelhos.length} de ${completos.length} meses saiu mais do que entrou: ${vermelhos.map((x) => nomeMes(x.mes)).join(', ')}.`}
+        </p>
+        <p className="papel">
+          {mediaRec ? `Na média, sobram ${pct((sobraMedia / mediaRec) * 100)} do que entra. ` : ''}
+          Mês que fica negativo é pago com saldo guardado ou com o limite do cartão. Transferências entre as suas contas não contam.
+        </p>
       </section>
 
-      <div className="grade g2">
-        <section className="cartao">
-          <h2>Receita × despesa</h2>
+      {/* 2. mês a mês */}
+      <div className="grade g-2-1">
+        <section className="bloco" aria-labelledby="t-rd" style={{ marginBottom: 0 }}>
+          <div className="bloco-topo"><h2 id="t-rd">Entrou e saiu, mês a mês</h2></div>
           <ReceitaDespesa meses={serie} destaque={mes} aoClicar={(m) => router.push(`/financas/relatorios?mes=${m.slice(0, 7)}`)} />
+          <p className="nota">Clique num mês para ver, mais abaixo, para onde foi o dinheiro dele. Mês com * está incompleto.</p>
         </section>
-        <section className="cartao">
-          <h2>Despesa por grupo</h2>
-          <Empilhadas meses={empilhadas} />
+        <section className="bloco" aria-labelledby="t-tab" style={{ marginBottom: 0 }}>
+          <h2 id="t-tab">Quanto sobrou</h2>
+          <div className="rolagem">
+            <table className="mes-a-mes">
+              <thead><tr><th scope="col">Mês</th><th scope="col" className="num">Entrou</th><th scope="col" className="num">Saiu</th><th scope="col" className="num">Sobrou</th></tr></thead>
+              <tbody>
+                {[...serie].reverse().map((x) => (
+                  <tr key={x.mes} className={x.parcial ? 'muted' : undefined}>
+                    <td>{rotuloMes(x.mes)}{x.parcial ? ' *' : ''}</td>
+                    <td className="num tnum">{brl0(x.receita)}</td>
+                    <td className="num tnum">{brl0(x.despesa)}</td>
+                    <td className={`num tnum ${x.parcial ? '' : x.receita - x.despesa < 0 ? 'neg' : 'pos'}`}>{x.receita - x.despesa < 0 ? '−' : ''}{brl0(Math.abs(x.receita - x.despesa))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="nota">* incompleto: o primeiro mês do histórico (começa em 27/11/2025) e os que ainda não fecharam.</p>
         </section>
       </div>
 
-      <section className="cartao" style={{ marginBottom: 16 }}>
-        <div className="cartao-topo">
-          <h2>Para onde vai cada real · {mesLongo(mes)}</h2>
+      {/* 3. por grupo */}
+      <section className="bloco" aria-labelledby="t-grupo" style={{ marginTop: 16 }}>
+        <h2 id="t-grupo">Para onde foi o dinheiro, mês a mês</h2>
+        <p className="papel" style={{ marginBottom: 8 }}>Cada barra é o que saiu no mês, dividido pelos grupos do orçamento.</p>
+        <Empilhadas meses={empilhadas} />
+      </section>
+
+      {/* 4. fluxo de um mês */}
+      <section className="bloco" aria-labelledby="t-fluxo">
+        <div className="bloco-topo">
+          <h2 id="t-fluxo">O caminho do dinheiro em {mesLongo(mes).split(' de ')[0]}</h2>
           <SeletorMes mes={mes} base="/financas/relatorios" />
         </div>
         <Fluxo entradas={d.entradasMes} categorias={catsMes} />
-        <p className="nota">Receitas à esquerda, grupos no meio, categorias à direita. Se a despesa passou da receita,
-          a diferença aparece como “Déficit”: saiu de saldo, reserva ou limite do cartão.</p>
+        <p className="nota">De onde veio, à esquerda; os grupos, no meio; as categorias, à direita. Se saiu mais do que entrou,
+          a diferença aparece como “Déficit”: foi paga com saldo guardado ou com o limite do cartão.</p>
       </section>
 
-      <section className="cartao" style={{ padding: 0, marginBottom: 16 }}>
-        <div style={{ padding: '16px 18px 4px' }}>
-          <h2>Categoria × mês</h2>
-          <p className="desc">Cor mais forte, mais gasto. Clique numa célula para ver as transações. Média e total só sobre meses completos.</p>
+      {/* 5. planilha */}
+      <section className="bloco" aria-labelledby="t-heat" style={{ padding: 0 }}>
+        <div style={{ padding: '20px 22px 6px' }}>
+          <h2 id="t-heat">Cada categoria, mês a mês</h2>
+          <p className="papel">Quanto mais forte a cor, maior o gasto. Clique num valor para ver as compras. A média usa só meses completos.</p>
         </div>
         <div className="rolagem">
           <table className="heat">
             <thead>
               <tr>
-                <th>Categoria</th>
-                {meses.map((m) => <th key={m} className="num">{rotuloMes(m)}{parcial(m) ? '*' : ''}</th>)}
-                <th className="num">Média</th><th className="num">Total</th>
+                <th scope="col">Categoria</th>
+                {meses.map((m) => <th scope="col" key={m} className="num">{rotuloMes(m)}{parcial(m) ? '*' : ''}</th>)}
+                <th scope="col" className="num">Média</th>
               </tr>
             </thead>
             <tbody>
@@ -99,51 +142,31 @@ export default function Relatorios({ ok, erro, d }) {
                   {meses.map((m) => {
                     const v = c.por[m] ?? 0;
                     return (
-                      <td key={m} className="num tab cel"
-                          style={{ background: v ? `color-mix(in srgb, var(--s-custo_fixo) ${Math.round(8 + (v / maxCel) * 55)}%, transparent)` : undefined }}
-                          title={`${c.nome} · ${rotuloMes(m)}: R$ ${brl(v)}`}
+                      <td key={m} className="num tnum cel"
+                          style={{ background: v > 0 ? `color-mix(in srgb, var(--s-custo_fixo) ${Math.round(6 + (v / maxCel) * 50)}%, transparent)` : undefined }}
+                          title={`${c.nome}, ${rotuloMes(m)}: R$ ${brl(v)}`}
                           onClick={() => v && router.push(`/financas/transacoes?mes=${m.slice(0, 7)}&categoria=${c.slug}`)}>
                         {v ? brl0(v) : ''}
                       </td>
                     );
                   })}
-                  <td className="num tab"><strong>{brl0(c.total / (completos.length || 1))}</strong></td>
-                  <td className="num tab muted">{brl0(c.total)}</td>
+                  <td className="num tnum"><strong>{brl0(c.total / (completos.length || 1))}</strong></td>
                 </tr>
               ))}
               <tr className="total">
                 <td>Total</td>
-                {meses.map((m) => <td key={m} className="num tab">{brl0(soma(m, 'saida'))}</td>)}
-                <td className="num tab">{brl0(mediaDesp)}</td>
-                <td className="num tab">{brl0(completos.reduce((a, s) => a + s.despesa, 0))}</td>
+                {meses.map((m) => <td key={m} className="num tnum">{brl0(soma(m, 'saida'))}</td>)}
+                <td className="num tnum">{brl0(mediaDesp)}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <section className="cartao">
-        <h2>Resultado mês a mês</h2>
-        <div className="rolagem">
-          <table>
-            <thead><tr><th>Mês</th><th className="num">Receita</th><th className="num">Despesa</th><th className="num">Resultado</th><th className="num">Poupança</th></tr></thead>
-            <tbody>
-              {[...serie].reverse().map((s) => (
-                <tr key={s.mes} className={s.parcial ? 'muted' : undefined}>
-                  <td>{rotuloMes(s.mes)}{s.parcial ? ' *' : ''}</td>
-                  <td className="num tab">{brl0(s.receita)}</td>
-                  <td className="num tab">{brl0(s.despesa)}</td>
-                  <td className={`num tab ${s.receita - s.despesa < 0 ? 'neg' : 'pos'}`}>{brl0(s.receita - s.despesa)}</td>
-                  <td className="num tab">{s.receita ? pct(((s.receita - s.despesa) / s.receita) * 100) : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="nota">* mês parcial: o primeiro (o histórico da Pluggy começa em 27/11/2025) e os ainda em aberto.</p>
-      </section>
-
       <style jsx global>{`
+        .viz-root .medias { display: flex; gap: 12px 48px; flex-wrap: wrap; margin: 10px 0 6px; }
+        .viz-root .medias .grande { font-size: 1.7rem; margin: 0; }
+        .viz-root .mes-a-mes td { padding: 6px 6px; }
         .viz-root .heat td.cel { cursor: pointer; min-width: 62px; }
         .viz-root .heat th:first-child, .viz-root .heat td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
         .viz-root .heat tr.total td { font-weight: 600; border-top: 2px solid var(--linha); }

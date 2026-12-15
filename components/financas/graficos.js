@@ -132,7 +132,7 @@ export function ReceitaDespesa({ meses, destaque, aoClicar }) {
   return (
     <div className="gcont rolagem">
       <svg viewBox={`0 0 ${W} ${H}`} className="gsvg" style={{ minWidth: W * 0.75 }} role="img"
-           aria-label="receita e despesa por mês" onMouseLeave={() => setDica(null)}>
+           aria-label="quanto entrou e saiu por mês" onMouseLeave={() => setDica(null)}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
             <line x1={ml} x2={W} y1={y(f * max)} y2={y(f * max)} className="eixo" />
@@ -159,16 +159,16 @@ export function ReceitaDespesa({ meses, destaque, aoClicar }) {
       {dica && (
         <div className="dica" style={{ top: 0, left: `${Math.min(72, (dica.cx / W) * 100)}%` }}>
           <strong>{rotuloMes(dica.mes)}</strong><br />
-          <span className="pos">receita R$ {brl0(dica.receita)}</span><br />
-          <span className="neg">despesa R$ {brl0(dica.despesa)}</span><br />
-          resultado <strong className={dica.receita - dica.despesa >= 0 ? 'pos' : 'neg'}>
-            R$ {brl0(dica.receita - dica.despesa)}</strong>
+          <span className="pos">entrou R$ {brl0(dica.receita)}</span><br />
+          <span className="neg">saiu R$ {brl0(dica.despesa)}</span><br />
+          {dica.receita - dica.despesa >= 0 ? 'sobrou' : 'faltou'} <strong className={dica.receita - dica.despesa >= 0 ? 'pos' : 'neg'}>
+            R$ {brl0(Math.abs(dica.receita - dica.despesa))}</strong>
         </div>
       )}
       <ul className="legenda">
-        <li><span className="chip" style={{ background: 'var(--entrada)' }} />receita</li>
-        <li><span className="chip" style={{ background: 'var(--saida)' }} />despesa</li>
-        {meses.some((m) => m.parcial) && <li className="muted">* mês em andamento ou parcial</li>}
+        <li><span className="chip" style={{ background: 'var(--entrada)' }} />entrou</li>
+        <li><span className="chip" style={{ background: 'var(--saida)' }} />saiu</li>
+        {meses.some((m) => m.parcial) && <li className="muted">* mês incompleto</li>}
       </ul>
     </div>
   );

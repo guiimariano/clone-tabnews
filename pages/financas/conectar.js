@@ -14,11 +14,12 @@ import { q } from '../../lib/financas/pg.js';
 
 const ROTULO_STATUS = {
   UPDATED: 'em dia',
-  UPDATING: 'atualizando',
-  LOGIN_ERROR: 'precisa reautorizar',
+  UPDATING: 'atualizando agora',
+  LOGIN_ERROR: 'precisa autorizar de novo',
   OUTDATED: 'desatualizada',
-  WAITING_USER_INPUT: 'esperando você',
+  WAITING_USER_INPUT: 'esperando você no app do banco',
 };
+const OK_STATUS = new Set(['UPDATED', 'UPDATING']);
 
 export default function Conectar({ ok, pluggy, itens }) {
   const [carregado, setCarregado] = useState(false);
@@ -42,9 +43,8 @@ export default function Conectar({ ok, pluggy, itens }) {
 
       const widget = new window.PluggyConnect({
         connectToken: j.accessToken,
-        // Sandbox mostra o "Pluggy Bank" de teste. Útil para o primeiro
-        // teste; depois de conectar os bancos reais, pode desligar.
-        includeSandbox: true,
+        // Sem o banco de teste da Pluggy: os bancos reais já estão conectados.
+        includeSandbox: false,
         ...(itemId ? { updateItem: itemId } : {}),
         onSuccess: async (itemData) => {
           const s = await fetch('/api/financas/pluggy/item', {
@@ -74,44 +74,52 @@ export default function Conectar({ ok, pluggy, itens }) {
   }
 
   return (
-    <Layout ativo="conectar" titulo="Bancos" sub="conexões Open Finance pela Pluggy">
+    <Layout ativo="conectar" titulo="Bancos" sub="As contas e cartões que o painel lê pelo Open Finance.">
       <Script src="https://cdn.pluggy.ai/pluggy-connect/latest/pluggy-connect.js"
               strategy="afterInteractive" onLoad={() => setCarregado(true)} />
-      <section className="cartao c">
-        <p className="desc">
-          Open Finance pela Pluggy. A autorização acontece no app do banco; nenhuma senha passa
-          por aqui. O consentimento vale até 12 meses e depois precisa ser renovado.
-        </p>
 
-        {!pluggy ? (
-          <p className="aviso">
-            A Pluggy ainda não está configurada no servidor: faltam as variáveis
-            <code>PLUGGY_CLIENT_ID</code> e <code>PLUGGY_CLIENT_SECRET</code>.
-          </p>
-        ) : (
-          <button onClick={() => abrir()} disabled={!carregado || ocupado}>
-            {carregado ? (ocupado ? 'abrindo…' : 'Conectar um banco') : 'carregando…'}
-          </button>
+      <section className="bloco c" aria-labelledby="t-conex">
+        <div className="bloco-topo">
+          <h2 id="t-conex">Conexões</h2>
+          {pluggy && (
+            <button onClick={() => abrir()} disabled={!carregado || ocupado}>
+              {carregado ? (ocupado ? 'Abrindo…' : 'Conectar outro banco') : 'Carregando…'}
+            </button>
+          )}
+        </div>
+        {!pluggy && (
+          <p className="aviso">A Pluggy ainda não está configurada no servidor: faltam as variáveis
+            {' '}<code>PLUGGY_CLIENT_ID</code> e <code>PLUGGY_CLIENT_SECRET</code>.</p>
         )}
+        {msg && <p className={`msg ${msg.tom}`} role="status">{msg.texto}</p>}
 
-        {msg && <p className={`msg ${msg.tom}`}>{msg.texto}</p>}
-
-        <h2>Conexões</h2>
-        {lista.length === 0 ? <p className="muted">Nenhuma ainda.</p> : (
-          <ul>
-            {lista.map((i) => (
-              <li key={i.item_id}>
-                <strong>{i.conector ?? 'banco'}</strong>{' '}
-                <span className="muted">· {ROTULO_STATUS[i.status] ?? i.status ?? '—'}</span>
-                {pluggy && (i.status === 'LOGIN_ERROR' || i.status === 'OUTDATED') && (
-                  <button className="mini" onClick={() => abrir(i.item_id)} disabled={!carregado || ocupado}>
-                    reautorizar
-                  </button>
-                )}
-              </li>
-            ))}
+        {lista.length === 0 ? <p className="vazio">Nenhum banco conectado ainda. Use o botão acima.</p> : (
+          <ul className="conexoes">
+            {lista.map((i) => {
+              const bom = OK_STATUS.has(i.status);
+              return (
+                <li key={i.item_id}>
+                  <div>
+                    <strong>{i.conector ?? 'Banco'}</strong>
+                    <p className={`cobre ${bom ? 'sim' : 'nao'}`}>{bom ? '✓ ' : '⚠ '}{ROTULO_STATUS[i.status] ?? i.status ?? 'situação desconhecida'}</p>
+                  </div>
+                  {pluggy && !bom && (
+                    <button className="mini" onClick={() => abrir(i.item_id)} disabled={!carregado || ocupado}>Autorizar de novo</button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
+      </section>
+
+      <section className="bloco" aria-labelledby="t-como">
+        <h2 id="t-como">Como funciona</h2>
+        <ul className="como">
+          <li>A autorização acontece no app do banco. Nenhuma senha passa por aqui.</li>
+          <li>Os saldos e as compras são lidos todo dia às 7h. O painel só lê: não faz pagamento nem transferência.</li>
+          <li>A autorização vale por até 12 meses. Quando vencer, a conexão aparece com ⚠ e o botão para autorizar de novo.</li>
+        </ul>
       </section>
       <Estilo />
     </Layout>
@@ -134,16 +142,22 @@ export async function getServerSideProps({ req }) {
 function Estilo() {
   return (
     <style jsx global>{`
-      .viz-root .c button { font: inherit; padding: 9px 15px; border-radius: 8px; border: 0;
+      .viz-root .c button { font: inherit; font-size: 0.9rem; padding: 8px 14px; border-radius: 8px; border: 0;
         background: var(--s-custo_fixo); color: #fff; cursor: pointer; }
       .viz-root .c button:disabled { opacity: 0.5; cursor: default; }
-      .viz-root .c button.mini { padding: 3px 10px; margin-left: 8px; font-size: 0.85rem; }
-      .viz-root .c .msg { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--linha); }
+      .viz-root .c button.mini { padding: 5px 12px; font-size: 0.85rem; }
+      .viz-root .c .msg { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--linha); font-size: 0.9rem; }
       .viz-root .c .msg.ok { box-shadow: inset 4px 0 0 var(--ok); }
       .viz-root .c .msg.erro { box-shadow: inset 4px 0 0 var(--critico); }
       .viz-root .c .aviso { box-shadow: inset 4px 0 0 var(--atencao); padding: 10px 12px; border-radius: 8px; }
-      .viz-root .c ul { padding-left: 18px; }
-      .viz-root .c li { margin: 6px 0; }
+      .viz-root .conexoes { list-style: none; margin: 0; padding: 0; }
+      .viz-root .conexoes li { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        padding: 12px 0; border-top: 1px solid var(--linha); }
+      .viz-root .conexoes li:first-child { border-top: 0; }
+      .viz-root .cobre { margin: 3px 0 0; font-size: 0.85rem; font-weight: 500; }
+      .viz-root .cobre.sim { color: var(--entrada); }
+      .viz-root .cobre.nao { color: var(--critico); }
+      .viz-root .como { margin: 8px 0 0; padding-left: 18px; font-size: 0.9rem; color: var(--ink-2); line-height: 1.55; max-width: 72ch; }
     `}</style>
   );
 }

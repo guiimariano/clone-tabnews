@@ -1,6 +1,7 @@
 // GERADO por financas-casal/scripts/sync-webhook.mjs — não edite aqui.
 // A fonte e os testes ficam no projeto privado financas-casal.
-// /financas/transacoes — a planilha.
+// /financas/transacoes — o extrato de tudo, com cara de app de banco:
+// agrupado por dia, detalhes numa linha só, categoria editável.
 //
 // O período inteiro vem do servidor de uma vez; busca, filtros e
 // ordenação rodam no navegador (instantâneo para ~1.500 linhas). Trocar a
@@ -9,7 +10,7 @@
 import { useMemo, useState } from 'react';
 import { autenticado } from '../../lib/financas/auth.js';
 import { transacoes, cadastros, mesValido } from '../../lib/financas/dados.js';
-import { Layout, Portao, SeletorMes, brl, brl0, dataCurta, rotuloMes, mesLongo, NOME_GRUPO, padraoSugerido } from '../../components/financas/base.js';
+import { Layout, Portao, SeletorMes, brl, dataCurta, rotuloMes, mesLongo, NOME_GRUPO, padraoSugerido } from '../../components/financas/base.js';
 
 const POR_PAGINA = 250;
 
@@ -22,7 +23,7 @@ function CelulaCategoria({ l, catPor, opcoes, aoTrocar }) {
     return (
       <button type="button" className={nome ? 'cel-cat' : 'cel-cat vazio-cat'} onClick={() => setEditando(true)}
               aria-label={`categoria de ${l.descricao}: ${nome ?? 'sem categoria'} — trocar`}>
-        {nome ?? 'sem categoria'}
+        {nome ?? 'escolher categoria'}
       </button>
     );
   }
@@ -62,6 +63,7 @@ function Planilha({ ok, erro, linhas: inicial, cad, mes, periodo, filtroInicial 
   const [pagina, setPagina] = useState(1);
   const [oferta, setOferta] = useState(null); // { linha, padrao, categoria_id }
   const [aviso, setAviso] = useState(null);
+  const [mais, setMais] = useState(false);
 
   const cats = cad?.categorias ?? [];
   const catPor = useMemo(() => Object.fromEntries(cats.map((c) => [c.id, c])), [cats]);
@@ -97,8 +99,6 @@ function Planilha({ ok, erro, linhas: inicial, cad, mes, periodo, filtroInicial 
   }, { ent: 0, sai: 0, tr: 0 });
 
   const muda = (campo, v) => { setF((x) => ({ ...x, [campo]: v || undefined })); setPagina(1); };
-  const ordenar = (campo) => setOrdem((o) => ({ campo, dir: o.campo === campo ? -o.dir : campo === 'descricao' || campo === 'categoria' ? 1 : -1 }));
-  const seta = (campo) => (ordem.campo === campo ? (ordem.dir > 0 ? ' ▲' : ' ▼') : '');
 
   async function trocar(l, categoriaId) {
     const antes = l.categoria_id;
@@ -158,61 +158,81 @@ function Planilha({ ok, erro, linhas: inicial, cad, mes, periodo, filtroInicial 
   );
 
   const visiveis = filtradas.slice(0, pagina * POR_PAGINA);
-  const sub = periodo === '12m' ? 'últimos 12 meses' : mesLongo(mes);
+  const doze = periodo === '12m';
+  const semCat = linhas.filter((l) => l.tipo === 'saida' && !l.categoria_id && l.valor > 0);
+  const semCatValor = semCat.reduce((a, l) => a + l.valor, 0);
+  const chaveOrdem = `${ordem.campo}:${ordem.dir}`;
+  const porDia = ordem.campo === 'data_compra';
+  const temFiltro = Object.values(f).some(Boolean);
+  const maisAberto = mais || f.grupo || f.tipo || f.pessoa;
+
+  // linhas da tabela, com cabeçalho de dia quando a ordem é por data
+  const corpo = [];
+  let diaAnt = null;
+  for (const l of visiveis) {
+    if (porDia && l.data_compra !== diaAnt) {
+      diaAnt = l.data_compra;
+      corpo.push(<tr key={`d-${l.data_compra}-${corpo.length}`} className="dia"><th colSpan={3} scope="rowgroup">{diaSemana(l.data_compra)}</th></tr>);
+    }
+    const retorno = l.tipo === 'saida' && l.valor < 0;
+    const detalhes = [
+      !porDia && dataCurta(l.data_compra),
+      contaNome[l.conta] ?? l.conta,
+      l.pessoa,
+      l.parcela_total > 1 && `parcela ${l.parcela_num} de ${l.parcela_total}`,
+      l.automatico || (l.conciliado === false && 'ainda pendente no banco'),
+      l.tipo === 'transferencia' && 'entre as suas contas, não é gasto',
+      retorno && 'dinheiro que voltou (venda ou estorno)',
+      doze && `conta em ${rotuloMes(l.mes_ref)}`,
+    ].filter(Boolean);
+    const cat = l.tipo === 'transferencia' ? null
+      : <CelulaCategoria l={l} catPor={catPor} opcoes={opcoesCat} aoTrocar={trocar} />;
+    corpo.push(
+      <tr key={l.id} className={l.categoria_id || l.tipo !== 'saida' ? undefined : 'sem-cat'}>
+        <td>
+          {l.descricao}
+          <div className="detalhe">{detalhes.join(' · ')}</div>
+          {cat && <div className="cat-movel">{cat}</div>}
+        </td>
+        <td className="c-cat">{cat ?? <span className="muted">—</span>}</td>
+        <td className={`num tnum ${l.tipo === 'entrada' || retorno ? 'pos' : l.tipo === 'transferencia' ? 'muted' : ''}`}>
+          {/* retorno (venda de item, estorno): saída negativa, abate o gasto */}
+          {l.tipo === 'entrada' || retorno ? '+' : l.tipo === 'saida' ? '−' : ''}{brl(Math.abs(l.valor))}
+        </td>
+      </tr>,
+    );
+  }
 
   return (
     <Layout ativo="transacoes" titulo="Transações" largo
-            sub={`${sub} · ${filtradas.length} de ${linhas.length} lançamentos`}
+            sub={doze ? 'Últimos 12 meses.' : `Tudo que entrou e saiu em ${mesLongo(mes).split(' de ')[0]}, de todas as contas e cartões.`}
             acoes={
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                {periodo !== '12m' && <SeletorMes mes={mes} base="/financas/transacoes" />}
-                <a className="bt-link" href={periodo === '12m' ? `/financas/transacoes?mes=${mes.slice(0, 7)}` : '/financas/transacoes?periodo=12m'}>
-                  {periodo === '12m' ? 'um mês' : '12 meses'}
-                </a>
+              <div className="acoes-tr">
+                <nav className="alterna" aria-label="período">
+                  <a href={`/financas/transacoes?mes=${mes.slice(0, 7)}`} className={doze ? undefined : 'ativa'} aria-current={doze ? undefined : 'page'}>Um mês</a>
+                  <a href="/financas/transacoes?periodo=12m" className={doze ? 'ativa' : undefined} aria-current={doze ? 'page' : undefined}>12 meses</a>
+                </nav>
+                {!doze && <SeletorMes mes={mes} base="/financas/transacoes" />}
               </div>
             }>
 
-      <section className="cartao filtros">
-        <input type="search" placeholder="buscar descrição…" value={f.q ?? ''} onChange={(e) => muda('q', e.target.value)}
-               aria-label="buscar" style={{ minWidth: 200, flex: 2 }} />
-        <select value={f.categoria ?? ''} onChange={(e) => muda('categoria', e.target.value)} aria-label="categoria">
-          <option value="">todas as categorias</option>
-          <option value="_sem">— sem categoria —</option>
-          {cats.map((c) => <option key={c.slug} value={c.slug}>{c.nome}</option>)}
-        </select>
-        <select value={f.grupo ?? ''} onChange={(e) => muda('grupo', e.target.value)} aria-label="grupo">
-          <option value="">todos os grupos</option>
-          {(cad?.grupos ?? []).map((g) => <option key={g.slug} value={g.slug}>{g.nome}</option>)}
-        </select>
-        <select value={f.tipo ?? ''} onChange={(e) => muda('tipo', e.target.value)} aria-label="tipo">
-          <option value="">entradas, saídas e transf.</option>
-          <option value="saida">saídas</option>
-          <option value="entrada">entradas</option>
-          <option value="retorno">retornos (vendas e estornos)</option>
-          <option value="transferencia">transferências</option>
-        </select>
-        <select value={f.conta ?? ''} onChange={(e) => muda('conta', e.target.value)} aria-label="conta">
-          <option value="">todas as contas</option>
-          {(cad?.contas ?? []).filter((c) => linhas.some((l) => l.conta === c.slug))
-            .map((c) => <option key={c.slug} value={c.slug}>{c.nome}</option>)}
-        </select>
-        <select value={f.pessoa ?? ''} onChange={(e) => muda('pessoa', e.target.value)} aria-label="pessoa">
-          <option value="">todas as pessoas</option>
-          {(cad?.pessoas ?? []).map((p) => <option key={p.apelido} value={p.apelido}>{p.apelido}</option>)}
-          <option value="_">sem pessoa</option>
-        </select>
-        {Object.values(f).some(Boolean) && <button className="bt" onClick={() => { setF({}); setPagina(1); }}>limpar</button>}
-        <button className="bt" onClick={exportar} disabled={!filtradas.length}>exportar CSV</button>
+      <section className="bloco resumo-tr" aria-label="totais">
+        <div><span className="papel">Saiu</span><p className="grande tnum">R$ {brl(tot.sai)}</p></div>
+        <div><span className="papel">Entrou</span><p className="grande tnum pos">R$ {brl(tot.ent)}</p></div>
+        <div><span className="papel">Entre as suas contas</span><p className="grande tnum muted">R$ {brl(tot.tr)}</p>
+          <span className="detalhe">Pix de uma conta sua para outra. Não é gasto.</span></div>
+        <p className="papel quantos">{temFiltro ? `${filtradas.length} de ${linhas.length} lançamentos, com os filtros abaixo.` : `${linhas.length} lançamentos.`}</p>
       </section>
 
-      <section className="tiles">
-        <div className="tile"><div className="tile-rotulo">Entradas</div><div className="tile-valor tab pos">R$ {brl0(tot.ent)}</div></div>
-        <div className="tile"><div className="tile-rotulo">Saídas</div><div className="tile-valor tab neg">R$ {brl0(tot.sai)}</div></div>
-        <div className="tile"><div className="tile-rotulo">Resultado</div>
-          <div className={`tile-valor tab ${tot.ent - tot.sai < 0 ? 'neg' : 'pos'}`}>R$ {brl0(tot.ent - tot.sai)}</div></div>
-        <div className="tile"><div className="tile-rotulo">Transferências</div><div className="tile-valor tab muted">R$ {brl0(tot.tr)}</div>
-          <div className="tile-nota">entre contas do casal — não é gasto</div></div>
-      </section>
+      {semCat.length > 0 && f.categoria !== '_sem' && (
+        <p className="pendente-tr">
+          {semCat.length} {semCat.length === 1 ? 'compra está' : 'compras estão'} sem categoria (R$ {brl(semCatValor)}) e {semCat.length === 1 ? 'fica' : 'ficam'} fora do orçamento.{' '}
+          <button type="button" className="bt" onClick={() => { setF({ categoria: '_sem' }); setPagina(1); }}>Mostrar só elas</button>
+        </p>
+      )}
+      {f.categoria === '_sem' && (
+        <p className="pendente-tr">Mostrando só as compras sem categoria. Clique em “escolher categoria” em cada uma; dá para criar uma regra para as próximas iguais.</p>
+      )}
 
       {aviso && (
         <div className={`aviso aviso-${aviso.tom}`} role="status">
@@ -221,99 +241,124 @@ function Planilha({ ok, erro, linhas: inicial, cad, mes, periodo, filtroInicial 
       )}
       {oferta && (
         <div className="aviso aviso-oferta" role="dialog" aria-label="criar regra">
-          <div>
-            Categoria salva. Aplicar <strong>{catPor[oferta.categoria_id]?.nome}</strong> a tudo que contiver
-          </div>
+          <div>✓ Categoria salva. Usar <strong>{catPor[oferta.categoria_id]?.nome}</strong> também em tudo que tiver no nome</div>
           <input value={oferta.padrao} onChange={(e) => setOferta((o) => ({ ...o, padrao: e.target.value.toLowerCase() }))}
-                 aria-label="padrão da regra" style={{ minWidth: 220 }} />
-          <span className="muted">{iguais} sem categoria {iguais === 1 ? 'casa' : 'casam'} agora</span>
-          <button className="bt prim" onClick={criarRegra} disabled={oferta.padrao.trim().length < 3}>criar regra</button>
-          <button className="bt" onClick={() => setOferta(null)}>só esta</button>
+                 aria-label="texto que a descrição precisa ter" style={{ minWidth: 220 }} />
+          <span className="muted">{iguais === 0 ? 'nenhuma outra sem categoria agora' : `${iguais} sem categoria agora`}, e as próximas que chegarem</span>
+          <button className="bt prim" onClick={criarRegra} disabled={oferta.padrao.trim().length < 3}>Criar regra</button>
+          <button className="bt" onClick={() => setOferta(null)}>Só esta</button>
         </div>
       )}
 
-      <section className="cartao" style={{ padding: 0 }}>
-        <div className="rolagem">
-          <table className="planilha">
-            <thead>
-              <tr>
-                <th onClick={() => ordenar('data_compra')} className="ord">Data{seta('data_compra')}</th>
-                <th onClick={() => ordenar('descricao')} className="ord">Descrição{seta('descricao')}</th>
-                <th onClick={() => ordenar('categoria')} className="ord">Categoria{seta('categoria')}</th>
-                <th onClick={() => ordenar('conta')} className="ord">Conta{seta('conta')}</th>
-                <th onClick={() => ordenar('pessoa')} className="ord">Pessoa{seta('pessoa')}</th>
-                {periodo === '12m' && <th onClick={() => ordenar('mes_ref')} className="ord">Compet.{seta('mes_ref')}</th>}
-                <th onClick={() => ordenar('valor')} className="ord num">Valor{seta('valor')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visiveis.map((l) => (
-                <tr key={l.id} className={l.categoria_id || l.tipo !== 'saida' ? undefined : 'sem-cat'}>
-                  <td className="tab muted" style={{ whiteSpace: 'nowrap' }}>{dataCurta(l.data_compra)}</td>
-                  <td>
-                    {l.descricao}
-                    <span className="selos">
-                      {l.parcela_total > 1 && <span className="selo">{l.parcela_num}/{l.parcela_total}</span>}
-                      {l.automatico ? <span className="selo">{l.automatico}</span>
-                        : l.conciliado === false && <span className="selo">pendente</span>}
-                      {l.tipo === 'transferencia' && <span className="selo">transferência</span>}
-                      {l.tipo === 'saida' && l.valor < 0 && <span className="selo">retorno</span>}
-                    </span>
-                  </td>
-                  <td>
-                    {l.tipo === 'transferencia' ? <span className="muted">—</span> : (
-                      <CelulaCategoria l={l} catPor={catPor} opcoes={opcoesCat} aoTrocar={trocar} />
-                    )}
-                  </td>
-                  <td className="muted" style={{ whiteSpace: 'nowrap' }}>{contaNome[l.conta] ?? l.conta}</td>
-                  <td className="muted">{l.pessoa ?? ''}</td>
-                  {periodo === '12m' && <td className="muted tab">{rotuloMes(l.mes_ref)}</td>}
-                  <td className={`num tab ${l.tipo === 'entrada' || l.valor < 0 ? 'pos' : l.tipo === 'transferencia' ? 'muted' : ''}`}
-                      style={{ whiteSpace: 'nowrap' }}>
-                    {/* retorno (venda de item, estorno): saída negativa, abate o gasto (0030) */}
-                    {l.tipo === 'entrada' || l.valor < 0 ? '+' : l.tipo === 'saida' ? '−' : ''}{brl(Math.abs(l.valor))}
-                  </td>
-                </tr>
-              ))}
-              {!visiveis.length && <tr><td colSpan="7" className="vazio" style={{ padding: 20 }}>Nada com esses filtros.</td></tr>}
-            </tbody>
-          </table>
+      <section className="bloco" style={{ padding: 0 }}>
+        <div className="filtros">
+          <input type="search" placeholder="Buscar pela descrição" value={f.q ?? ''} onChange={(e) => muda('q', e.target.value)}
+                 aria-label="buscar pela descrição" className="busca" />
+          <select value={f.categoria ?? ''} onChange={(e) => muda('categoria', e.target.value)} aria-label="categoria">
+            <option value="">Todas as categorias</option>
+            <option value="_sem">Sem categoria</option>
+            {cats.map((c) => <option key={c.slug} value={c.slug}>{c.nome}</option>)}
+          </select>
+          <select value={f.conta ?? ''} onChange={(e) => muda('conta', e.target.value)} aria-label="conta">
+            <option value="">Todas as contas e cartões</option>
+            {(cad?.contas ?? []).filter((c) => linhas.some((l) => l.conta === c.slug))
+              .map((c) => <option key={c.slug} value={c.slug}>{c.nome}</option>)}
+          </select>
+          <select value={chaveOrdem} onChange={(e) => { const [campo, dir] = e.target.value.split(':'); setOrdem({ campo, dir: Number(dir) }); }} aria-label="ordem">
+            <option value="data_compra:-1">Mais recentes primeiro</option>
+            <option value="data_compra:1">Mais antigas primeiro</option>
+            <option value="valor:1">Maiores gastos primeiro</option>
+            <option value="valor:-1">Maiores entradas primeiro</option>
+            <option value="descricao:1">Descrição, de A a Z</option>
+          </select>
+          {maisAberto ? (
+            <>
+              <select value={f.grupo ?? ''} onChange={(e) => muda('grupo', e.target.value)} aria-label="grupo">
+                <option value="">Todos os grupos</option>
+                {(cad?.grupos ?? []).map((g) => <option key={g.slug} value={g.slug}>{g.nome}</option>)}
+              </select>
+              <select value={f.tipo ?? ''} onChange={(e) => muda('tipo', e.target.value)} aria-label="tipo">
+                <option value="">Entradas, saídas e transferências</option>
+                <option value="saida">Só saídas</option>
+                <option value="entrada">Só entradas</option>
+                <option value="retorno">Só dinheiro que voltou (vendas e estornos)</option>
+                <option value="transferencia">Só transferências entre as suas contas</option>
+              </select>
+              <select value={f.pessoa ?? ''} onChange={(e) => muda('pessoa', e.target.value)} aria-label="pessoa">
+                <option value="">Todas as pessoas</option>
+                {(cad?.pessoas ?? []).map((p) => <option key={p.apelido} value={p.apelido}>{p.apelido}</option>)}
+                <option value="_">Sem pessoa</option>
+              </select>
+            </>
+          ) : (
+            <button type="button" className="bt" onClick={() => setMais(true)}>Mais filtros</button>
+          )}
+          {temFiltro && <button type="button" className="bt" onClick={() => { setF({}); setPagina(1); }}>Limpar filtros</button>}
+          <button type="button" className="bt" onClick={exportar} disabled={!filtradas.length}>Baixar planilha (CSV)</button>
         </div>
+        <table className="planilha">
+          <thead>
+            <tr><th scope="col">Descrição</th><th scope="col" className="c-cat">Categoria</th><th scope="col" className="num">Valor</th></tr>
+          </thead>
+          <tbody>
+            {corpo}
+            {!visiveis.length && <tr><td colSpan="3" className="vazio" style={{ padding: 20 }}>Nada com esses filtros.</td></tr>}
+          </tbody>
+        </table>
         {filtradas.length > visiveis.length && (
           <div style={{ padding: 14, textAlign: 'center' }}>
             <button className="bt" onClick={() => setPagina((p) => p + 1)}>
-              mostrar mais ({filtradas.length - visiveis.length} restantes)
+              Mostrar mais ({filtradas.length - visiveis.length} restantes)
             </button>
           </div>
         )}
       </section>
 
       <style jsx global>{`
-        .viz-root .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding: 12px; }
-        .viz-root .filtros select { flex: 1; min-width: 150px; }
-        .viz-root .bt-link { font-size: 0.86rem; text-decoration: none; padding: 6px 10px; border: 1px solid var(--linha);
-          border-radius: 7px; background: var(--surface); color: var(--ink-2); }
-        .viz-root .planilha th.ord { cursor: pointer; user-select: none; position: sticky; top: 0; }
-        .viz-root .planilha td { padding: 4px 8px; }
-        .viz-root .planilha tr.sem-cat td { background: color-mix(in srgb, var(--atencao) 9%, transparent); }
-        .viz-root .sel-cat { padding: 3px 6px; font-size: 0.82rem; max-width: 190px; border-color: transparent; background: transparent; }
-        .viz-root .sel-cat:hover, .viz-root .sel-cat:focus { border-color: var(--linha); background: var(--surface); }
-        .viz-root .cel-cat { font: inherit; font-size: 0.82rem; background: none; border: 1px solid transparent;
-          border-radius: 6px; padding: 3px 6px; cursor: pointer; color: var(--ink); text-align: left; }
-        .viz-root .cel-cat:hover { border-color: var(--linha); background: var(--surface); }
-        .viz-root .cel-cat.vazio-cat { color: var(--atencao-texto); border-color: var(--atencao); }
-        .viz-root .selos { margin-left: 6px; }
-        .viz-root .selo { font-size: 0.68rem; color: var(--ink-3); border: 1px solid var(--linha); border-radius: 4px;
-          padding: 0 5px; margin-left: 4px; white-space: nowrap; }
+        .viz-root .acoes-tr { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .viz-root .alterna { display: inline-flex; border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
+        .viz-root .alterna a { text-decoration: none; padding: 6px 12px; font-size: 0.86rem; color: var(--ink-2); background: var(--surface); }
+        .viz-root .alterna a.ativa { background: var(--ink); color: var(--surface); font-weight: 600; }
+        .viz-root .resumo-tr { display: flex; gap: 10px 48px; flex-wrap: wrap; align-items: flex-start; }
+        .viz-root .resumo-tr .grande { margin: 2px 0 0; }
+        .viz-root .resumo-tr .quantos { flex-basis: 100%; margin: 0; }
+        .viz-root .pendente-tr { margin: 0 0 16px; padding: 10px 14px; border-radius: 9px; font-size: 0.9rem;
+          background: color-mix(in srgb, var(--atencao) 12%, transparent); display: flex; gap: 10px;
+          align-items: center; flex-wrap: wrap; }
+        .viz-root .filtros { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; border-bottom: 1px solid var(--linha); }
+        .viz-root .filtros .busca { flex: 2 1 220px; }
+        .viz-root .filtros select { flex: 1 1 170px; }
+        .viz-root .planilha thead th { padding: 9px 14px; }
+        .viz-root .planilha td { padding: 8px 14px; }
+        .viz-root .planilha td.num { white-space: nowrap; width: 1%; font-size: 0.92rem; }
+        .viz-root .planilha td.c-cat { width: 1%; white-space: nowrap; }
+        .viz-root .planilha tr.dia th { padding: 14px 14px 5px; font-size: 0.82rem; font-weight: 600; color: var(--ink);
+          background: var(--surface); }
+        .viz-root .planilha tr.sem-cat td { background: color-mix(in srgb, var(--atencao) 8%, transparent); }
+        .viz-root .cat-movel { display: none; margin-top: 4px; }
+        .viz-root .sel-cat { padding: 3px 6px; font-size: 0.82rem; max-width: 210px; }
+        .viz-root .cel-cat { font: inherit; font-size: 0.82rem; background: var(--plano); border: 1px solid transparent;
+          border-radius: 999px; padding: 3px 10px; cursor: pointer; color: var(--ink); text-align: left; }
+        .viz-root .cel-cat:hover { border-color: var(--ink-3); }
+        .viz-root .cel-cat.vazio-cat { background: transparent; color: var(--atencao-texto); border: 1px dashed var(--atencao); font-weight: 600; }
         .viz-root .aviso { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px;
           border-radius: 9px; margin-bottom: 14px; font-size: 0.88rem; border: 1px solid var(--linha); background: var(--surface); }
         .viz-root .aviso-ok { box-shadow: inset 4px 0 0 var(--ok); }
         .viz-root .aviso-erro { box-shadow: inset 4px 0 0 var(--critico); }
         .viz-root .aviso-oferta { box-shadow: inset 4px 0 0 var(--s-custo_fixo); }
+        @media (max-width: 640px) {
+          .viz-root .planilha .c-cat { display: none; }
+          .viz-root .cat-movel { display: block; }
+          .viz-root .planilha td { padding: 8px 10px; }
+          .viz-root .resumo-tr { gap: 8px 28px; }
+        }
       `}</style>
     </Layout>
   );
 }
+
+const SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const diaSemana = (iso) => `${SEM[new Date(`${iso}T12:00:00Z`).getUTCDay()]}, ${dataCurta(iso)}`;
 
 export async function getServerSideProps({ req, query }) {
   if (!process.env.FINANCAS_SENHA || !autenticado(req)) return { props: { ok: false, erro: null } };
